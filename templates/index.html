@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="id" data-bs-theme="dark">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CryptoMatrix</title>
+  <meta name="description"
+    content="CryptoMatrix adalah aplikasi simulasi Caesar, Vigenère, Affine, Hill, dan Playfair Cipher berbasis Flask.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+  <div class="matrix-bg" aria-hidden="true"></div>
+
+  <nav class="topbar sticky-top">
+    <div class="container d-flex align-items-center justify-content-between py-3">
+      <a class="brand" href="#" aria-label="CryptoMatrix Home">
+        <span class="brand-mark">CM</span>
+        <span>CryptoMatrix</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <span class="theme-label d-none d-sm-inline">Mode Tampilan</span>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Ubah tema">◐</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-lg-5">
+    <section class="intro-shell reveal">
+      <div class="row g-4 align-items-stretch">
+        <div class="col-lg-7">
+          <div class="intro-main h-100">
+            <span class="mini-tag">CLASSICAL CIPHER SYSTEM</span>
+            <h1>CryptoMatrix</h1>
+            <p class="intro-text">
+              Ruang simulasi sandi klasik dengan alur enkripsi dan dekripsi yang tertata,
+              visual matriks yang jelas, dan hasil proses yang mudah dibaca.
+            </p>
+            <div class="action-row">
+              <a class="btn-start" href="#cipherForm">Mulai Simulasi</a>
+              <span class="status-pill">5 Algoritma Aktif</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="matrix-preview h-100">
+            <div class="preview-head">
+              <span></span><span></span><span></span>
+              <strong>matrix.output</strong>
+            </div>
+            <div class="preview-grid" aria-label="Contoh grid huruf">
+              <span>C</span><span>R</span><span>Y</span><span>P</span><span>T</span>
+              <span>O</span><span>M</span><span>A</span><span>T</span><span>R</span>
+              <span>I</span><span>X</span><span>0</span><span>1</span><span>2</span>
+              <span>H</span><span>I</span><span>L</span><span>L</span><span>5</span>
+            </div>
+            <div class="preview-line">
+              <small>Input</small>
+              <b>HELLO WORLD</b>
+            </div>
+            <div class="preview-line">
+              <small>Key</small>
+              <b>SHIFT 3</b>
+            </div>
+            <div class="preview-result">KHOOR ZRUOG</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature-strip reveal">
+      <div class="feature-item">
+        <span>01</span>
+        <div>
+          <h2>Cipher Suite</h2>
+          <p>Caesar, Vigenère, Affine, Hill, dan Playfair dalam satu halaman.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <span>02</span>
+        <div>
+          <h2>Dual Mode</h2>
+          <p>Proses enkripsi dan dekripsi dapat dipilih langsung dari form.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <span>03</span>
+        <div>
+          <h2>Matrix Trace</h2>
+          <p>Langkah perhitungan, tabel Playfair, dan matriks Hill tampil rapi.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-5">
+        <section class="work-card reveal h-100">
+          <div class="section-title">
+            <span>Input Panel</span>
+            <h2>Atur Simulasi</h2>
+          </div>
+
+          {% if error %}
+          <div class="alert alert-danger rounded-4 border-0" role="alert">{{ error }}</div>
+          {% endif %}
+
+          <form method="post" id="cipherForm" class="needs-validation" novalidate>
+            <div class="field-block">
+              <label class="form-label">Algoritma</label>
+              <select class="form-select input-modern" name="algorithm" id="algorithmSelect" required>
+                {% for key, name in algorithms.items() %}
+                <option value="{{ key }}" {% if selected_algorithm==key %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+              <p class="algorithm-note" id="algorithmNote">Pilih algoritma untuk melihat kunci yang sesuai.</p>
+            </div>
+
+            <div class="field-block">
+              <label class="form-label">Mode Proses</label>
+              <div class="mode-switch">
+                <input type="radio" name="mode" id="encrypt" value="encrypt" {% if selected_mode=='encrypt' %}checked{%
+                  endif %}>
+                <label for="encrypt">Enkripsi</label>
+                <input type="radio" name="mode" id="decrypt" value="decrypt" {% if selected_mode=='decrypt' %}checked{%
+                  endif %}>
+                <label for="decrypt">Dekripsi</label>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label class="form-label">Teks</label>
+              <textarea class="form-control input-modern" name="text" rows="5"
+                placeholder="Tulis plaintext atau ciphertext di sini..." required>{{ form.get('text', '') }}</textarea>
+              <div class="form-text">Gunakan teks bebas. Sistem akan menyesuaikan proses sesuai algoritma.</div>
+            </div>
+
+            <div class="key-group" data-key="caesar">
+              <label class="form-label">Shift Caesar</label>
+              <input class="form-control input-modern" type="number" name="caesar_shift" min="1" max="25"
+                value="{{ form.get('caesar_shift', '3') }}">
+              <div class="form-text">Isi angka 1 sampai 25.</div>
+            </div>
+
+            <div class="key-group" data-key="vigenere">
+              <label class="form-label">Keyword Vigenère</label>
+              <input class="form-control input-modern" type="text" name="vigenere_key"
+                value="{{ form.get('vigenere_key', 'KUNCI') }}" placeholder="Contoh: KUNCI">
+            </div>
+
+            <div class="row key-group" data-key="affine">
+              <div class="col-6">
+                <label class="form-label">Nilai a</label>
+                <input class="form-control input-modern" type="number" name="affine_a"
+                  value="{{ form.get('affine_a', '5') }}">
+              </div>
+              <div class="col-6">
+                <label class="form-label">Nilai b</label>
+                <input class="form-control input-modern" type="number" name="affine_b"
+                  value="{{ form.get('affine_b', '8') }}">
+              </div>
+              <div class="form-text mt-2">Nilai a harus relatif prima dengan 26.</div>
+            </div>
+
+            <div class="key-group" data-key="hill">
+              <label class="form-label">Matriks Kunci Hill</label>
+              <textarea class="form-control input-modern font-monospace" name="hill_matrix" rows="3"
+                placeholder="Contoh 2x2:&#10;3 3&#10;2 5">{{ form.get('hill_matrix', '3 3\n2 5') }}</textarea>
+              <div class="form-text">Isi matriks 2x2 atau 3x3.</div>
+            </div>
+
+            <div class="key-group" data-key="playfair">
+              <label class="form-label">Keyword Playfair</label>
+              <input class="form-control input-modern" type="text" name="playfair_key"
+                value="{{ form.get('playfair_key', 'RAHASIA') }}" placeholder="Contoh: RAHASIA">
+              <div class="form-text">Huruf J akan digabung dengan I.</div>
+            </div>
+
+            <button class="btn-submit w-100 mt-4" type="submit">Jalankan CryptoMatrix</button>
+          </form>
+        </section>
+      </div>
+
+      <div class="col-lg-7">
+        <section class="work-card reveal result-panel h-100">
+          <div class="section-title d-flex justify-content-between gap-3 align-items-start">
+            <div>
+              <span>Output Panel</span>
+              <h2>Hasil Proses</h2>
+            </div>
+            <div class="panel-code d-none d-sm-block">MOD 26</div>
+          </div>
+
+          {% if result_data %}
+          <div class="output-box mb-4">
+            <div>
+              <span>Hasil</span>
+              <strong>{{ result_data.result }}</strong>
+            </div>
+            <button class="copy-btn" type="button" data-copy="{{ result_data.result }}">Copy</button>
+          </div>
+
+          {% if result_data.meta.matrix and result_data.meta.blocks %}
+          <div class="matrix-section mb-4">
+            <h3>Visual Matriks</h3>
+            <div class="d-flex flex-wrap gap-4">
+              <div>
+                <p class="small mb-2">Matriks Kunci</p>
+                <div class="matrix-grid size-{{ result_data.meta.matrix|length }}">
+                  {% for row in result_data.meta.matrix %}
+                  {% for cell in row %}<span>{{ cell }}</span>{% endfor %}
+                  {% endfor %}
+                </div>
+              </div>
+              {% if result_data.meta.working_matrix and result_data.meta.working_matrix != result_data.meta.matrix %}
+              <div>
+                <p class="small mb-2">Matriks Kerja</p>
+                <div class="matrix-grid size-{{ result_data.meta.working_matrix|length }}">
+                  {% for row in result_data.meta.working_matrix %}
+                  {% for cell in row %}<span>{{ cell }}</span>{% endfor %}
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if result_data.meta.pairs %}
+          <div class="matrix-section mb-4">
+            <h3>Tabel Playfair</h3>
+            <div class="playfair-grid">
+              {% for row in result_data.meta.matrix %}
+              {% for cell in row %}<span>{{ cell }}</span>{% endfor %}
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if result_data.meta.blocks %}
+          <div class="mb-4">
+            <h3 class="small-heading">Perhitungan Hill</h3>
+            <div class="accordion clean-accordion" id="hillAccordion">
+              {% for block in result_data.meta.blocks %}
+              <div class="accordion-item">
+                <h2 class="accordion-header">
+                  <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#block{{ loop.index }}">
+                    Blok {{ block.block }} menjadi {{ block.output_block }}
+                  </button>
+                </h2>
+                <div id="block{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#hillAccordion">
+                  <div class="accordion-body">
+                    <p>Vektor input: {{ block.vector }}</p>
+                    <ul class="mb-2">
+                      {% for row in block.calculation %}
+                      <li>{{ row }}</li>
+                      {% endfor %}
+                    </ul>
+                    <p class="mb-0">Vektor output: {{ block.output_vector }}</p>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="trace-list">
+            {% for step in result_data.steps %}
+            <div class="trace-item">
+              <span>{{ "%02d"|format(loop.index) }}</span>
+              <p>{{ step }}</p>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-box">
+            <div class="empty-symbol">∑</div>
+            <h3>Belum ada perhitungan</h3>
+            <p>Pilih algoritma, masukkan teks, lalu jalankan simulasi untuk melihat hasilnya.</p>
+          </div>
+          {% endif %}
+        </section>
+      </div>
+    </div>
+
+    <section class="work-card reveal mt-4">
+      <div class="section-title d-flex justify-content-between align-items-center gap-3">
+        <div>
+          <span>History Panel</span>
+          <h2>Riwayat Proses</h2>
+        </div>
+        <button class="clear-btn" id="clearHistory" type="button">Hapus Riwayat</button>
+      </div>
+
+      <div class="table-responsive history-table-wrap">
+        <table class="table align-middle history-table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Algoritma</th>
+              <th>Mode</th>
+              <th>Input</th>
+              <th>Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+            <tr>
+              <td>{{ item.time }}</td>
+              <td>{{ item.algorithm }}</td>
+              <td>{{ item.mode }}</td>
+              <td>{{ item.input }}</td>
+              <td>{{ item.output }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-4 muted-text">Riwayat masih kosong.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container pb-4 text-center muted-text small">
+    CryptoMatrix — simulasi edukatif kriptografi klasik berbasis Flask.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>
